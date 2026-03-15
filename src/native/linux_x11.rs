@@ -516,6 +516,11 @@ where
             let mut xevent = _XEvent { type_0: 0 };
             (display.libx11.XNextEvent)(display.display, &mut xevent);
             display.process_event(&mut xevent, &mut *event_handler);
+            // After a resize (ConfigureNotify), break out to draw immediately
+            // so the GL content keeps up with the window frame.
+            if xevent.type_0 == 22 {
+                break;
+            }
         }
 
         if !conf.platform.blocking_event_loop || display.update_requested {
@@ -623,6 +628,11 @@ where
             let mut xevent = _XEvent { type_0: 0 };
             (display.libx11.XNextEvent)(display.display, &mut xevent);
             display.process_event(&mut xevent, &mut *event_handler);
+            // After a resize (ConfigureNotify), break out to draw immediately
+            // so the GL content keeps up with the window frame.
+            if xevent.type_0 == 22 {
+                break;
+            }
         }
 
         if !conf.platform.blocking_event_loop || display.update_requested {

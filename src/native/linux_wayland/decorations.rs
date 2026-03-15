@@ -184,7 +184,10 @@ unsafe extern "C" fn xdg_surface_handle_configure(
         extensions::xdg_shell::xdg_surface::ack_configure,
         serial
     );
-    wl_request!(payload.client, payload.surface, WL_SURFACE_COMMIT)
+    // Don't commit here — the next draw/eglSwapBuffers will commit the
+    // surface with the correctly-sized buffer. A premature commit here
+    // sends the old buffer, which confuses compositor repositioning
+    // during non-bottom-right edge resizes.
 }
 
 unsafe extern "C" fn handle_configure(data: *mut std::ffi::c_void, width: i32, height: i32) {

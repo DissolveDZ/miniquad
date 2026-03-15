@@ -90,14 +90,14 @@ impl WaylandPayload {
         }
         if libc::poll(fds.as_mut_ptr(), 2, if blocking { i32::MAX } else { 0 }) > 0 {
             // if the Wayland display has events available
-            if fds[0].revents & libc::POLLIN == 1 {
+            if (fds[0].revents & libc::POLLIN) != 0 {
                 (self.client.wl_display_read_events)(self.display);
                 (self.client.wl_display_dispatch_pending)(self.display);
             } else {
                 (self.client.wl_display_cancel_read)(self.display);
             }
             // if key repeat takes place
-            if fds[1].revents & libc::POLLIN == 1 {
+            if (fds[1].revents & libc::POLLIN) != 0 {
                 let mut count: [libc::size_t; 1] = [0];
                 let n_bits = core::mem::size_of::<libc::size_t>();
                 assert_eq!(
@@ -1242,7 +1242,9 @@ where
             let blocking = conf.platform.blocking_event_loop && !display.update_requested;
             display.poll_new_event(blocking);
 
-            for event in display.events.drain(..) {
+            while !display.events.is_empty() {
+                let event = display.events.remove(0);
+                let is_resize = matches!(&event, WaylandEvent::Resize(_, _));
                 match event {
                     WaylandEvent::KeyDown(keycode, keymods, repeat) => {
                         event_handler.key_down_event(keycode, keymods, repeat)
@@ -1290,6 +1292,11 @@ where
                         drop(d);
                         event_handler.files_dropped_event();
                     }
+                }
+                // After a resize, break out to draw immediately so the
+                // GL content keeps up with the window frame.
+                if is_resize {
+                    break;
                 }
             }
 

@@ -58,11 +58,11 @@ pub enum LinuxX11Gl {
 
 /// On Linux, the backend used for windowing and event handling.
 ///
-/// Defaults to `X11Only`. The Wayland implementation is currently unstable
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
+/// If `WAYLAND_DISPLAY` is set, defaults to `WaylandWithX11Fallback`.
+/// Otherwise, defaults to `X11WithWaylandFallback`.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum LinuxBackend {
-    /// Use only the X11 backend. Panics if unavailable. This is the default choice.
-    #[default]
+    /// Use only the X11 backend. Panics if unavailable.
     X11Only,
     /// Use only the Wayland backend. Panics if unavailable.
     WaylandOnly,
@@ -70,6 +70,16 @@ pub enum LinuxBackend {
     X11WithWaylandFallback,
     /// Prefer Wayland, fall back to X11 if Wayland is unavailable.
     WaylandWithX11Fallback,
+}
+
+impl Default for LinuxBackend {
+    fn default() -> Self {
+        if std::env::var("WAYLAND_DISPLAY").is_ok() {
+            LinuxBackend::WaylandWithX11Fallback
+        } else {
+            LinuxBackend::X11WithWaylandFallback
+        }
+    }
 }
 
 /// On Apple platforms, choose the rendering API for creating contexts.
